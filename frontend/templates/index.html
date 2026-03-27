@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HireMe — Placement Portal</title>
+  <link rel="icon" type="image/png" href="/static/hireme-logo.png">
+
+  <style>
+    :root {
+      --green-dark:   #2F4F3E;
+      --green-mid:    #3E6B4E;
+      --green-light:  #5F6F64;
+      --beige-bg:     #EAE6DF;
+      --beige-nav:    #F5F3EF;
+      --border-color: #D6D2CB;
+      --text-dark:    #1E2A23;
+      --white:        #FFFFFF;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--beige-bg); color: var(--text-dark); min-height: 100vh; }
+
+    /* AUTH */
+    .auth-page { min-height: 100vh; background: var(--beige-bg); display: flex; align-items: center; justify-content: center; }
+    .auth-card { background: var(--white); border: 1px solid var(--border-color); border-radius: 16px; padding: 2.5rem; width: 460px; max-width: 95vw; box-shadow: 0 8px 32px rgba(47,79,62,0.10); }
+    .auth-logo { display: flex; flex-direction: column; align-items: center; margin-bottom: 1.8rem; }
+    .auth-logo img { height: 64px; margin-bottom: 0.5rem; }
+    .auth-logo span { font-family: 'Playfair Display', serif; font-size: 1.7rem; color: var(--green-dark); letter-spacing: 1px; }
+    .auth-tabs { display: flex; border-bottom: 2px solid var(--border-color); margin-bottom: 1.5rem; }
+    .auth-tab { flex: 1; padding: 0.6rem; text-align: center; cursor: pointer; color: var(--green-light); font-weight: 500; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; font-family: 'DM Sans', sans-serif; font-size: 0.95rem; transition: all 0.2s; }
+    .auth-tab.active { color: var(--green-dark); border-bottom-color: var(--green-dark); font-weight: 600; }
+
+    /* FORM */
+    .form-label-sm { display: block; font-size: 0.83rem; font-weight: 500; color: var(--green-light); margin-bottom: 5px; }
+    .form-control, .form-select { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.55rem 0.85rem; font-size: 0.92rem; color: var(--text-dark); background: var(--beige-nav); transition: border-color 0.2s; width: 100%; font-family: 'DM Sans', sans-serif; }
+    .form-control:focus, .form-select:focus { border-color: var(--green-mid); background: var(--white); box-shadow: 0 0 0 3px rgba(62,107,78,0.12); outline: none; }
+    textarea.form-control { resize: vertical; }
+    .form-group { margin-bottom: 1rem; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    /* BUTTONS */
+    .btn-main { background: var(--green-dark); color: var(--white); border: none; border-radius: 8px; padding: 0.65rem 1.2rem; font-weight: 600; font-size: 0.95rem; cursor: pointer; width: 100%; transition: background 0.2s; font-family: 'DM Sans', sans-serif; }
+    .btn-main:hover { background: var(--green-mid); }
+    .btn-main:disabled { background: var(--green-light); cursor: not-allowed; }
+    .btn-sm-g { background: var(--green-dark); color: var(--white); border: none; border-radius: 6px; padding: 4px 12px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: background 0.18s; white-space: nowrap; font-family: 'DM Sans', sans-serif; }
+    .btn-sm-g:hover { background: var(--green-mid); }
+    .btn-sm-o { background: transparent; color: var(--green-dark); border: 1px solid var(--green-dark); border-radius: 6px; padding: 4px 12px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.18s; white-space: nowrap; font-family: 'DM Sans', sans-serif; }
+    .btn-sm-o:hover { background: var(--green-dark); color: var(--white); }
+    .btn-sm-d { background: #dc2626; color: var(--white); border: none; border-radius: 6px; padding: 4px 12px; font-size: 0.8rem; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .btn-sm-d:hover { background: #b91c1c; }
+    .btn-sm-w { background: #f59e0b; color: var(--white); border: none; border-radius: 6px; padding: 4px 12px; font-size: 0.8rem; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .btn-sm-w:hover { background: #d97706; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* LAYOUT */
+    .app-layout { display: flex; min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar { width: 240px; min-height: 100vh; background: var(--green-dark); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+    .sidebar-brand { padding: 1.4rem 1.2rem; border-bottom: 1px solid rgba(255,255,255,0.10); display: flex; align-items: center; gap: 10px; }
+    .sidebar-brand img { height: 36px; }
+    .sidebar-brand span { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--beige-nav); }
+    .sidebar-nav { flex: 1; padding: 1rem 0.75rem; }
+    .sidebar-section { font-size: 0.68rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(245,243,239,0.4); padding: 0.8rem 0.6rem 0.3rem; }
+    .sidebar-link { display: flex; align-items: center; gap: 10px; padding: 0.55rem 0.75rem; border-radius: 8px; color: rgba(245,243,239,0.75); font-size: 0.9rem; font-weight: 400; cursor: pointer; transition: all 0.18s; margin-bottom: 3px; border: none; background: none; width: 100%; text-align: left; font-family: 'DM Sans', sans-serif; }
+    .sidebar-link:hover { background: rgba(255,255,255,0.08); color: var(--beige-nav); }
+    .sidebar-link.active { background: var(--green-mid); color: var(--white); font-weight: 600; }
+    .sidebar-footer { padding: 1rem; border-top: 1px solid rgba(255,255,255,0.10); }
+    .sidebar-email { font-size: 0.78rem; color: rgba(245,243,239,0.5); margin-bottom: 0.5rem; word-break: break-all; }
+    .btn-logout { background: rgba(255,255,255,0.08); color: var(--beige-nav); border: 1px solid rgba(255,255,255,0.15); border-radius: 7px; padding: 0.4rem 0.9rem; font-size: 0.85rem; cursor: pointer; width: 100%; font-family: 'DM Sans', sans-serif; }
+    .btn-logout:hover { background: rgba(255,255,255,0.15); }
+
+    /* MAIN */
+    .main-content { margin-left: 240px; flex: 1; padding: 2rem 2.2rem; background: var(--beige-bg); min-height: 100vh; }
+    .page-title { font-family: 'Playfair Display', serif; font-size: 1.65rem; color: var(--green-dark); margin-bottom: 1.5rem; }
+
+    /* FLASH */
+    .flash-bar { position: fixed; top: 1.2rem; right: 1.5rem; z-index: 9999; min-width: 280px; max-width: 420px; border-radius: 10px; padding: 0.85rem 1.2rem; font-weight: 500; font-size: 0.92rem; box-shadow: 0 4px 20px rgba(0,0,0,0.12); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .flash-success { background: var(--green-dark); color: var(--white); }
+    .flash-danger  { background: #c0392b; color: var(--white); }
+    .flash-info    { background: #2980b9; color: var(--white); } 
+    .flash-close   { cursor: pointer; background: none; border: none; color: inherit; font-size: 1.1rem; line-height: 1; }
+
+    /* STAT CARDS */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--white); border: 1px solid var(--border-color); border-left: 4px solid var(--green-mid); border-radius: 12px; padding: 1.3rem 1.2rem; }
+    .stat-val { font-size: 2rem; font-weight: 700; color: var(--green-dark); line-height: 1; }
+    .stat-lbl { font-size: 0.82rem; color: var(--green-light); font-weight: 500; margin-top: 4px; }
+
+    /* DATA CARD */
+    .data-card { background: var(--white); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; }
+    .data-card-header { padding: 1rem 1.3rem; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .data-card-title { font-weight: 600; font-size: 1rem; color: var(--green-dark); }
+
+    /* TABLE */
+    table { width: 100%; border-collapse: collapse; }
+    thead th { background: var(--beige-nav); padding: 0.7rem 1rem; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--green-light); border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+    tbody td { padding: 0.75rem 1rem; font-size: 0.88rem; color: var(--text-dark); border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--beige-nav); }
+    .empty-row td { text-align: center; color: var(--green-light); padding: 2.5rem; font-size: 0.9rem; }
+    .btn-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* BADGES */
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+    .badge-pending     { background: #FEF3C7; color: #92400E; }
+    .badge-approved    { background: #D1FAE5; color: #065F46; }
+    .badge-rejected    { background: #FEE2E2; color: #991B1B; }
+    .badge-applied     { background: #DBEAFE; color: #1E40AF; }
+    .badge-shortlisted { background: #FEF9C3; color: #854D0E; }
+    .badge-selected    { background: #D1FAE5; color: #065F46; }
+    .badge-closed      { background: #E5E7EB; color: #374151; }
+    .badge-blacklisted { background: #1F2937; color: #F9FAFB; }
+    .badge-active      { background: #D1FAE5; color: #065F46; }
+
+    /* SEARCH */
+    .search-input { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.45rem 0.9rem; font-size: 0.88rem; background: var(--beige-nav); color: var(--text-dark); min-width: 220px; outline: none; font-family: 'DM Sans', sans-serif; }
+    .search-input:focus { border-color: var(--green-mid); background: var(--white); }
+
+    /* DRIVE CARDS */
+    .drives-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem; }
+    .drive-card { background: var(--white); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.3rem; display: flex; flex-direction: column; gap: 0.6rem; transition: box-shadow 0.2s; }
+    .drive-card:hover { box-shadow: 0 4px 18px rgba(47,79,62,0.10); }
+    .drive-card.ineligible { opacity: 0.65; }
+    .drive-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .drive-title { font-weight: 700; color: var(--green-dark); font-size: 1rem; }
+    .drive-company { font-size: 0.83rem; color: var(--green-light); margin-top: 2px; }
+    .drive-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: var(--beige-nav); border: 1px solid var(--border-color); border-radius: 20px; padding: 2px 10px; font-size: 0.76rem; color: var(--green-light); }
+    .drive-desc { font-size: 0.85rem; color: var(--green-light); line-height: 1.5; }
+    .drive-footer { margin-top: auto; padding-top: 0.5rem; }
+    .ineligible-note { font-size: 0.78rem; color: #991B1B; background: #FEE2E2; padding: 5px 10px; border-radius: 6px; }
+
+    /* FORM PANEL */
+    .form-panel { background: var(--white); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.8rem; max-width: 580px; }
+
+    /* SELECT */
+    .sel-status { border: 1px solid var(--border-color); border-radius: 6px; padding: 3px 8px; font-size: 0.8rem; background: var(--beige-nav); color: var(--text-dark); cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+    /* ERROR / SUCCESS ALERTS */
+    .alert-err { color: #991B1B; font-size: 0.85rem; background: #FEE2E2; padding: 8px 12px; border-radius: 8px; margin-bottom: 0.8rem; }
+    .alert-ok  { color: #065F46; font-size: 0.85rem; background: #D1FAE5; padding: 8px 12px; border-radius: 8px; margin-bottom: 0.8rem; }
+    .alert-inf { background: #D1FAE5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 12px 16px; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .alert-inf span { font-size: 0.88rem; color: #065F46; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════ AUTH PAGE ══════════════════ -->
+  <div v-if="!loggedIn" class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img src="../public/hireme-logo.png" alt="HireMe" width="100">
+        <span>HireMe</span>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab" :class="{active: authTab === 'login'}" @click="authTab='login'; authError=''; authSuccess=''">Login</button>
+        <button class="auth-tab" :class="{active: authTab === 'register'}" @click="authTab='register'; authError=''; authSuccess=''">Register</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div v-if="authTab === 'login'">
+        <div class="form-group">
+          <label class="form-label-sm">Email</label>
+          <input type="email" class="form-control" v-model="loginForm.email" placeholder="your@email.com" @keyup.enter="doLogin">
+        </div>
+        <div class="form-group">
+          <label class="form-label-sm">Password</label>
+          <input type="password" class="form-control" v-model="loginForm.password" placeholder="Enter password" @keyup.enter="doLogin">
+        </div>
+        <div v-if="authError" class="alert-err">{{ authError }}</div>
+        <button class="btn-main" @click="doLogin" :disabled="loading">{{ loading ? 'Logging in...' : 'Login' }}</button>
+      </div>
+
+      <!-- REGISTER -->
+      <div v-if="authTab === 'register'">
+        <div class="form-group">
+          <label class="form-label-sm">Register As</label>
+          <select class="form-select" v-model="regForm.role">
+            <option value="student">Student</option>
+            <option value="company">Company</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label-sm">Email</label>
+          <input type="email" class="form-control" v-model="regForm.email" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label-sm">Password (min 6 characters)</label>
+          <input type="password" class="form-control" v-model="regForm.password" placeholder="Create password">
+        </div>
+
+        <!-- STUDENT FIELDS -->
+        <template v-if="regForm.role === 'student'">
+          <div class="form-group">
+            <label class="form-label-sm">Full Name</label>
+            <input type="text" class="form-control" v-model="regForm.name" placeholder="Your full name">
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label-sm">Branch</label>
+              <input type="text" class="form-control" v-model="regForm.branch" placeholder="e.g. CSE">
+            </div>
+            <div class="form-group">
+              <label class="form-label-sm">Year (1–5)</label>
+              <input type="number" class="form-control" v-model.number="regForm.year" min="1" max="5">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label-sm">CGPA (out of 10)</label>
+              <input type="number" class="form-control" v-model.number="regForm.cgpa" step="0.01" min="0" max="10" placeholder="e.g. 8.5">
+            </div>
+            <div class="form-group">
+              <label class="form-label-sm">Phone (optional)</label>
+              <input type="text" class="form-control" v-model="regForm.phone" placeholder="10-digit number">
+            </div>
+          </div>
+        </template>
+
+        <!-- COMPANY FIELDS -->
+        <template v-if="regForm.role === 'company'">
+          <div class="form-group">
+            <label class="form-label-sm">Company Name</label>
+            <input type="text" class="form-control" v-model="regForm.company_name" placeholder="Your company name">
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">HR Contact</label>
+            <input type="text" class="form-control" v-model="regForm.hr_contact" placeholder="HR name or phone">
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">Website (optional)</label>
+            <input type="url" class="form-control" v-model="regForm.website" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">Description (optional)</label>
+            <textarea class="form-control" v-model="regForm.description" rows="2" placeholder="Brief about company"></textarea>
+          </div>
+        </template>
+
+        <div v-if="authError" class="alert-err">{{ authError }}</div>
+        <div v-if="authSuccess" class="alert-ok">{{ authSuccess }}</div>
+        <button class="btn-main" @click="doRegister" :disabled="loading">{{ loading ? 'Registering...' : 'Create Account' }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ MAIN APP ══════════════════ -->
+  <div v-else class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="../public/hireme-logo.png" alt="HireMe">
+        <span>HireMe</span>
+      </div>
+      <nav class="sidebar-nav">
+        <!-- Admin Nav -->
+        <template v-if="role === 'admin'">
+          <div class="sidebar-section">Admin Panel</div>
+          <button class="sidebar-link" :class="{active: page === 'admin-dashboard'}" @click="loadAdminDashboard">📊 Dashboard</button>
+          <button class="sidebar-link" :class="{active: page === 'admin-companies'}" @click="loadAdminCompanies">🏢 Companies</button>
+          <button class="sidebar-link" :class="{active: page === 'admin-students'}" @click="loadAdminStudents">🎓 Students</button>
+          <button class="sidebar-link" :class="{active: page === 'admin-drives'}" @click="loadAdminDrives">📋 Drives</button>
+          <button class="sidebar-link" :class="{active: page === 'admin-applications'}" @click="loadAdminApplications">📨 Applications</button>
+        </template>
+        <!-- Company Nav -->
+        <template v-if="role === 'company'">
+          <div class="sidebar-section">Company</div>
+          <button class="sidebar-link" :class="{active: page === 'company-dashboard'}" @click="loadCompanyDashboard">📊 Dashboard</button>
+          <button class="sidebar-link" :class="{active: page === 'company-create-drive'}" @click="page='company-create-drive'">➕ Create Drive</button>
+        </template>
+        <!-- Student Nav -->
+        <template v-if="role === 'student'">
+          <div class="sidebar-section">Student</div>
+          <button class="sidebar-link" :class="{active: page === 'student-drives'}" @click="loadStudentDrives">🔍 Browse Drives</button>
+          <button class="sidebar-link" :class="{active: page === 'student-applications'}" @click="loadStudentApplications">📋 My Applications</button>
+          <button class="sidebar-link" :class="{active: page === 'student-profile'}" @click="loadStudentProfile">👤 My Profile</button>
+        </template>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-email">{{ userEmail }}</div>
+        <button class="btn-logout" @click="doLogout">Logout</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- Flash Message -->
+      <div v-if="flash.msg" :class="'flash-bar flash-' + flash.type">
+        <span>{{ flash.msg }}</span>
+        <button class="flash-close" @click="flash.msg = ''">✕</button>
+      </div>
+
+      <!-- ══ ADMIN DASHBOARD ══ -->
+      <div v-if="page === 'admin-dashboard'">
+        <h1 class="page-title">Dashboard</h1>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-val">{{ adminStats.total_students || 0 }}</div><div class="stat-lbl">Total Students</div></div>
+          <div class="stat-card"><div class="stat-val">{{ adminStats.total_companies || 0 }}</div><div class="stat-lbl">Total Companies</div></div>
+          <div class="stat-card"><div class="stat-val">{{ adminStats.total_drives || 0 }}</div><div class="stat-lbl">Total Drives</div></div>
+          <div class="stat-card"><div class="stat-val">{{ adminStats.total_applications || 0 }}</div><div class="stat-lbl">Total Applications</div></div>
+          <div class="stat-card"><div class="stat-val">{{ adminStats.pending_companies || 0 }}</div><div class="stat-lbl">Pending Companies</div></div>
+          <div class="stat-card"><div class="stat-val">{{ adminStats.pending_drives || 0 }}</div><div class="stat-lbl">Pending Drives</div></div>
+          <div class="stat-card"><div class="stat-val">{{ adminStats.selected_students || 0 }}</div><div class="stat-lbl">Students Selected</div></div>
+        </div>
+      </div>
+
+      <!-- ══ ADMIN COMPANIES ══ -->
+      <div v-if="page === 'admin-companies'">
+        <h1 class="page-title">Companies</h1>
+        <div class="data-card">
+          <div class="data-card-header">
+            <span class="data-card-title">All Companies ({{ adminCompanies.length }})</span>
+            <input class="search-input" type="text" placeholder="Search by name..." v-model="search.company" @input="loadAdminCompanies">
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Company</th><th>Email</th><th>HR Contact</th><th>Website</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr v-for="c in adminCompanies" :key="c.id">
+                  <td><strong>{{ c.name }}</strong></td>
+                  <td>{{ c.email }}</td>
+                  <td>{{ c.hr_contact || '—' }}</td>
+                  <td><a v-if="c.website" :href="c.website" target="_blank" style="color:var(--green-mid);font-size:0.82rem;">Visit</a><span v-else>—</span></td>
+                  <td>
+                    <span v-if="c.is_blacklisted" class="badge badge-blacklisted">Blacklisted</span>
+                    <span v-else :class="'badge badge-' + c.approval_status">{{ c.approval_status }}</span>
+                  </td>
+                  <td>
+                    <div class="btn-actions">
+                      <button v-if="c.approval_status === 'pending'" class="btn-sm-g" @click="approveCompany(c.id, 'approve')">Approve</button>
+                      <button v-if="c.approval_status === 'pending'" class="btn-sm-d" @click="approveCompany(c.id, 'reject')">Reject</button>
+                      <button :class="c.is_blacklisted ? 'btn-sm-o' : 'btn-sm-w'" @click="blacklistCompany(c.id)">{{ c.is_blacklisted ? 'Unblacklist' : 'Blacklist' }}</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="adminCompanies.length === 0" class="empty-row"><td colspan="6">No companies found</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ ADMIN STUDENTS ══ -->
+      <div v-if="page === 'admin-students'">
+        <h1 class="page-title">Students</h1>
+        <div class="data-card">
+          <div class="data-card-header">
+            <span class="data-card-title">All Students ({{ adminStudents.length }})</span>
+            <input class="search-input" type="text" placeholder="Search by name..." v-model="search.student" @input="loadAdminStudents">
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Branch</th><th>Year</th><th>CGPA</th><th>Applications</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr v-for="s in adminStudents" :key="s.id">
+                  <td><strong>{{ s.name }}</strong></td>
+                  <td>{{ s.email }}</td>
+                  <td>{{ s.branch || '—' }}</td>
+                  <td>{{ s.year || '—' }}</td>
+                  <td>{{ s.cgpa || '—' }}</td>
+                  <td>{{ s.total_applications }}</td>
+                  <td>
+                    <span v-if="s.is_blacklisted" class="badge badge-blacklisted">Blacklisted</span>
+                    <span v-else class="badge badge-active">Active</span>
+                  </td>
+                  <td><button :class="s.is_blacklisted ? 'btn-sm-o' : 'btn-sm-w'" @click="blacklistStudent(s.id)">{{ s.is_blacklisted ? 'Unblacklist' : 'Blacklist' }}</button></td>
+                </tr>
+                <tr v-if="adminStudents.length === 0" class="empty-row"><td colspan="8">No students found</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ ADMIN DRIVES ══ -->
+      <div v-if="page === 'admin-drives'">
+        <h1 class="page-title">Placement Drives</h1>
+        <div class="data-card">
+          <div class="data-card-header">
+            <span class="data-card-title">All Drives ({{ adminDrives.length }})</span>
+            <input class="search-input" type="text" placeholder="Search by title..." v-model="search.drive" @input="loadAdminDrives">
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Job Title</th><th>Company</th><th>Package</th><th>Deadline</th><th>Applicants</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr v-for="d in adminDrives" :key="d.id">
+                  <td><strong>{{ d.job_title }}</strong></td>
+                  <td>{{ d.company_name }}</td>
+                  <td>{{ d.package || '—' }}</td>
+                  <td>{{ d.deadline || '—' }}</td>
+                  <td>{{ d.applicants }}</td>
+                  <td><span :class="'badge badge-' + d.status">{{ d.status }}</span></td>
+                  <td>
+                    <div class="btn-actions">
+                      <button v-if="d.status === 'pending'" class="btn-sm-g" @click="approveDrive(d.id, 'approve')">Approve</button>
+                      <button v-if="d.status === 'pending'" class="btn-sm-d" @click="approveDrive(d.id, 'reject')">Reject</button>
+                      <span v-if="d.status !== 'pending'" style="font-size:0.8rem;color:var(--green-light)">—</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="adminDrives.length === 0" class="empty-row"><td colspan="7">No drives found</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ ADMIN APPLICATIONS ══ -->
+      <div v-if="page === 'admin-applications'">
+        <h1 class="page-title">All Applications</h1>
+        <div class="data-card">
+          <div class="data-card-header"><span class="data-card-title">Applications ({{ adminApplications.length }})</span></div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Student</th><th>Drive</th><th>Company</th><th>Status</th><th>Applied At</th></tr></thead>
+              <tbody>
+                <tr v-for="a in adminApplications" :key="a.id">
+                  <td>{{ a.student_name }}</td>
+                  <td>{{ a.drive_title }}</td>
+                  <td>{{ a.company }}</td>
+                  <td><span :class="'badge badge-' + a.status">{{ a.status }}</span></td>
+                  <td>{{ a.applied_at }}</td>
+                </tr>
+                <tr v-if="adminApplications.length === 0" class="empty-row"><td colspan="5">No applications found</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ COMPANY DASHBOARD ══ -->
+      <div v-if="page === 'company-dashboard'">
+        <h1 class="page-title">Company Dashboard</h1>
+        <div class="stat-grid" style="margin-bottom:1.5rem">
+          <div class="stat-card"><div class="stat-val">{{ companyData.stats ? companyData.stats.total_drives : 0 }}</div><div class="stat-lbl">Total Drives</div></div>
+          <div class="stat-card"><div class="stat-val">{{ companyData.stats ? companyData.stats.approved_drives : 0 }}</div><div class="stat-lbl">Approved Drives</div></div>
+          <div class="stat-card"><div class="stat-val">{{ companyData.stats ? companyData.stats.total_applicants : 0 }}</div><div class="stat-lbl">Total Applicants</div></div>
+        </div>
+        <div class="data-card" style="margin-bottom:1.5rem">
+          <div class="data-card-header">
+            <span class="data-card-title">My Placement Drives</span>
+            <button class="btn-sm-g" @click="page='company-create-drive'">+ New Drive</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Job Title</th><th>Package</th><th>Deadline</th><th>Applicants</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr v-for="d in companyData.drives" :key="d.id">
+                  <td><strong>{{ d.job_title }}</strong></td>
+                  <td>{{ d.package || '—' }}</td>
+                  <td>{{ d.deadline || '—' }}</td>
+                  <td>{{ d.applicants }}</td>
+                  <td><span :class="'badge badge-' + d.status">{{ d.status }}</span></td>
+                  <td>
+                    <button v-if="d.status === 'approved'" class="btn-sm-o" @click="loadDriveApplicants(d.id)">View Applicants</button>
+                    <span v-else style="font-size:0.8rem;color:var(--green-light)">Awaiting approval</span>
+                  </td>
+                </tr>
+                <tr v-if="!companyData.drives || companyData.drives.length === 0" class="empty-row"><td colspan="6">No drives yet. Create your first drive!</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Applicants Sub-Table -->
+        <div v-if="driveApplicants.length > 0" class="data-card">
+          <div class="data-card-header">
+            <span class="data-card-title">Applicants</span>
+            <button class="btn-sm-o" @click="driveApplicants=[]">Close</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Name</th><th>Branch</th><th>Year</th><th>CGPA</th><th>Phone</th><th>Resume</th><th>Status</th><th>Update</th></tr></thead>
+              <tbody>
+                <tr v-for="a in driveApplicants" :key="a.id">
+                  <td><strong>{{ a.student_name }}</strong></td>
+                  <td>{{ a.branch || '—' }}</td>
+                  <td>{{ a.year || '—' }}</td>
+                  <td>{{ a.cgpa || '—' }}</td>
+                  <td>{{ a.phone || '—' }}</td>
+                  <td><a v-if="a.resume_url" :href="a.resume_url" target="_blank" style="color:var(--green-mid);font-size:0.82rem;">View</a><span v-else>—</span></td>
+                  <td><span :class="'badge badge-' + a.status">{{ a.status }}</span></td>
+                  <td>
+                    <select class="sel-status" v-model="a.status" @change="updateAppStatus(a.id, a.status)">
+                      <option value="applied">Applied</option>
+                      <option value="shortlisted">Shortlisted</option>
+                      <option value="selected">Selected</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ COMPANY CREATE DRIVE ══ -->
+      <div v-if="page === 'company-create-drive'">
+        <h1 class="page-title">Create Placement Drive</h1>
+        <div class="form-panel">
+          <div class="form-group">
+            <label class="form-label-sm">Job Title *</label>
+            <input type="text" class="form-control" v-model="driveForm.job_title" placeholder="e.g. Software Engineer">
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">Job Description</label>
+            <textarea class="form-control" rows="3" v-model="driveForm.job_description" placeholder="Describe the role and responsibilities..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">Package (e.g. 8 LPA)</label>
+            <input type="text" class="form-control" v-model="driveForm.package" placeholder="e.g. 8 LPA">
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">Eligible Branches (comma-separated, leave blank for all)</label>
+            <input type="text" class="form-control" v-model="driveForm.eligibility_branch" placeholder="e.g. CSE, IT, ECE">
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label-sm">Minimum CGPA (0 = no filter)</label>
+              <input type="number" class="form-control" v-model.number="driveForm.eligibility_cgpa" step="0.1" min="0" max="10">
+            </div>
+            <div class="form-group">
+              <label class="form-label-sm">Year (0 = no filter)</label>
+              <input type="number" class="form-control" v-model.number="driveForm.eligibility_year" min="0" max="5">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">Application Deadline</label>
+            <input type="date" class="form-control" v-model="driveForm.application_deadline">
+          </div>
+          <button class="btn-main" @click="createDrive" :disabled="loading">{{ loading ? 'Submitting...' : 'Submit Drive for Approval' }}</button>
+        </div>
+      </div>
+
+      <!-- ══ STUDENT DRIVES ══ -->
+      <div v-if="page === 'student-drives'">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+          <h1 class="page-title" style="margin-bottom:0">Browse Drives</h1>
+          <input class="search-input" type="text" placeholder="Search drives..." v-model="search.studentDrive" @input="loadStudentDrives">
+        </div>
+        <div v-if="studentDrives.length === 0" style="text-align:center;padding:3rem;color:var(--green-light);">No approved drives available right now.</div>
+        <div class="drives-grid">
+          <div v-for="d in studentDrives" :key="d.id" class="drive-card" :class="{ineligible: !d.eligible}">
+            <div class="drive-top">
+              <div>
+                <div class="drive-title">{{ d.job_title }}</div>
+                <div class="drive-company">{{ d.company_name }}</div>
+              </div>
+              <span v-if="d.already_applied" class="badge badge-applied">Applied</span>
+              <span v-else-if="d.eligible" class="badge badge-approved">Eligible</span>
+              <span v-else class="badge badge-rejected">Not Eligible</span>
+            </div>
+            <div class="drive-chips">
+              <span v-if="d.package" class="chip">💰 {{ d.package }}</span>
+              <span v-if="d.deadline" class="chip">📅 {{ d.deadline }}</span>
+              <span v-if="d.eligibility_cgpa && d.eligibility_cgpa > 0" class="chip">CGPA {{ d.eligibility_cgpa }}+</span>
+              <span v-if="d.eligibility_branch" class="chip">{{ d.eligibility_branch }}</span>
+              <span v-if="d.eligibility_year && d.eligibility_year > 0" class="chip">Year {{ d.eligibility_year }}</span>
+            </div>
+            <p v-if="d.job_description" class="drive-desc">{{ d.job_description.slice(0, 120) }}{{ d.job_description.length > 120 ? '...' : '' }}</p>
+            <div v-if="!d.eligible && d.ineligible_reasons.length" class="ineligible-note">Not eligible: {{ d.ineligible_reasons.join(', ') }}</div>
+            <div class="drive-footer">
+              <button class="btn-sm-g" style="width:100%" :disabled="!d.eligible || d.already_applied" @click="applyToDrive(d.id)">
+                {{ d.already_applied ? '✓ Applied' : (d.eligible ? 'Apply Now' : 'Not Eligible') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ STUDENT APPLICATIONS ══ -->
+      <div v-if="page === 'student-applications'">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+          <h1 class="page-title" style="margin-bottom:0">My Applications</h1>
+          <button class="btn-sm-o" @click="exportCSV" :disabled="exportLoading">{{ exportLoading ? 'Exporting...' : '⬇ Export CSV' }}</button>
+        </div>
+        <div v-if="exportTaskId" class="alert-inf">
+          <span>Export is processing in background...</span>
+          <button class="btn-sm-g" @click="downloadCSV">Download CSV</button>
+        </div>
+        <div class="data-card">
+          <table>
+            <thead><tr><th>Drive</th><th>Company</th><th>Package</th><th>Deadline</th><th>Status</th><th>Applied At</th></tr></thead>
+            <tbody>
+              <tr v-for="a in studentApplications" :key="a.id">
+                <td><strong>{{ a.drive_title }}</strong></td>
+                <td>{{ a.company }}</td>
+                <td>{{ a.package || '—' }}</td>
+                <td>{{ a.deadline || '—' }}</td>
+                <td><span :class="'badge badge-' + a.status">{{ a.status }}</span></td>
+                <td>{{ a.applied_at }}</td>
+              </tr>
+              <tr v-if="studentApplications.length === 0" class="empty-row"><td colspan="6">No applications yet. Browse drives to apply!</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ STUDENT PROFILE ══ -->
+      <div v-if="page === 'student-profile'">
+        <h1 class="page-title">My Profile</h1>
+        <div class="form-panel">
+          <div class="form-group">
+            <label class="form-label-sm">Email (cannot be changed)</label>
+            <input type="email" class="form-control" :value="userEmail" disabled style="opacity:0.6">
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">Full Name</label>
+            <input type="text" class="form-control" v-model="studentProfile.name">
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label-sm">Branch</label>
+              <input type="text" class="form-control" v-model="studentProfile.branch" placeholder="e.g. CSE">
+            </div>
+            <div class="form-group">
+              <label class="form-label-sm">Year</label>
+              <input type="number" class="form-control" v-model.number="studentProfile.year" min="1" max="5">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label-sm">CGPA</label>
+              <input type="number" class="form-control" v-model.number="studentProfile.cgpa" step="0.01" min="0" max="10">
+            </div>
+            <div class="form-group">
+              <label class="form-label-sm">Phone</label>
+              <input type="text" class="form-control" v-model="studentProfile.phone">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label-sm">Resume URL (Google Drive link etc.)</label>
+            <input type="url" class="form-control" v-model="studentProfile.resume_url" placeholder="https://drive.google.com/...">
+          </div>
+          <button class="btn-main" @click="saveProfile" :disabled="loading">{{ loading ? 'Saving...' : 'Save Profile' }}</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.prod.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
